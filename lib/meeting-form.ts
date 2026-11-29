@@ -1,7 +1,5 @@
-import type { MeetingInput } from './meetings-db';
 import type { MeetingType, SacramentMeeting, SpeakerItem } from './types';
-import { isValidISODate } from './dates';
-import { MEETING_TYPE_LABELS, isSacramentMeeting } from './labels';
+import { MEETING_TYPE_LABELS } from './labels';
 
 /*
   The admin meeting form, as plain strings (what the <input>s hold).
@@ -27,12 +25,14 @@ export interface MeetingFormValues {
   closingPrayer: string;
 }
 
-/** Field name → message. `form` is for errors not tied to one field. */
-export type MeetingFormErrors = Partial<Record<keyof MeetingFormValues | 'form', string>>;
+/** Field name → its error messages (from Zod's flattenError). */
+export type MeetingFormErrors = Partial<Record<keyof MeetingFormValues, string[]>>;
 
 export interface MeetingFormState {
   values: MeetingFormValues;
   errors: MeetingFormErrors;
+  /** A message for the whole form, e.g. when saving fails. */
+  message?: string;
   /** Bumped on every failed submit so the form re-mounts with `values`. */
   attempt: number;
 }
@@ -63,20 +63,8 @@ function text(formData: FormData, name: string): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
-function lines(value: string): string[] {
-  return value
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean);
-}
-
 function isMeetingType(value: string): value is MeetingType {
   return Object.hasOwn(MEETING_TYPE_LABELS, value);
-}
-
-/** Hymn numbers are whole numbers; the hymnbook has a few hundred. */
-function parseHymnNumber(value: string): number | null {
-  return /^\d{1,4}$/.test(value) && Number(value) > 0 ? Number(value) : null;
 }
 
 export function readMeetingForm(formData: FormData): MeetingFormValues {
@@ -110,67 +98,5 @@ export function readMeetingForm(formData: FormData): MeetingFormValues {
     closingHymnNumber: text(formData, 'closingHymnNumber'),
     closingHymnTitle: text(formData, 'closingHymnTitle'),
     closingPrayer: text(formData, 'closingPrayer'),
-  };
-}
-
-/**
- * Checks the submitted values. Returns the meeting to save, or the errors
- * to show next to each field.
- */
-export function validateMeetingForm(
-  values: MeetingFormValues,
-): { input: MeetingInput; errors?: undefined } | { input?: undefined; errors: MeetingFormErrors } {
-  const errors: MeetingFormErrors = {};
-  const required = (field: keyof MeetingFormValues, label: string) => {
-    if (!values[field]) errors[field] = `${label} is required.`;
-  };
-
-  if (!isValidISODate(values.date)) errors.date = 'Enter a valid date.';
-  required('presiding', 'Presiding');
-  required('conducting', 'Conducting');
-  required('openingPrayer', 'Opening prayer');
-  required('closingPrayer', 'Closing prayer');
-
-  const openingNumber = parseHymnNumber(values.openingHymnNumber);
-  if (openingNumber === null) errors.openingHymnNumber = 'Enter a hymn number.';
-  required('openingHymnTitle', 'Opening hymn title');
-
-  const closingNumber = parseHymnNumber(values.closingHymnNumber);
-  if (closingNumber === null) errors.closingHymnNumber = 'Enter a hymn number.';
-  required('closingHymnTitle', 'Closing hymn title');
-
-  // Sacrament meetings need a sacrament hymn; conferences have none.
-  const hasSacramentHymn = Boolean(values.sacramentHymnNumber || values.sacramentHymnTitle);
-  const sacramentNumber = parseHymnNumber(values.sacramentHymnNumber);
-  if (isSacramentMeeting(values.meetingType) || hasSacramentHymn) {
-    if (sacramentNumber === null) errors.sacramentHymnNumber = 'Enter a hymn number.';
-    required('sacramentHymnTitle', 'Sacrament hymn title');
-  }
-
-  if (values.speakers.some((s) => !s.name)) {
-    errors.speakers = 'Each speaker or musical number needs a name.';
-  }
-
-  if (Object.keys(errors).length > 0) return { errors };
-
-  return {
-    input: {
-      date: values.date,
-      meetingType: values.meetingType,
-      presiding: values.presiding,
-      conducting: values.conducting,
-      announcements: lines(values.announcements),
-      openingHymn: { number: openingNumber!, title: values.openingHymnTitle },
-      openingPrayer: values.openingPrayer,
-      wardBusiness: lines(values.wardBusiness).map((description) => ({ description })),
-      stakeBusiness: values.stakeBusiness,
-      sacramentHymn:
-        sacramentNumber !== null && values.sacramentHymnTitle
-          ? { number: sacramentNumber, title: values.sacramentHymnTitle }
-          : undefined,
-      speakers: values.speakers,
-      closingHymn: { number: closingNumber!, title: values.closingHymnTitle },
-      closingPrayer: values.closingPrayer,
-    },
   };
 }

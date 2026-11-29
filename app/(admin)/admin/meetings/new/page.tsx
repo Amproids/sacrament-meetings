@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import MeetingForm from '@/components/admin/MeetingForm';
 import { toFormValues } from '@/lib/meeting-form';
-import { createMeeting } from '../actions';
+import { createMeeting } from '@/lib/actions';
 
 export const metadata: Metadata = {
   title: 'New meeting',

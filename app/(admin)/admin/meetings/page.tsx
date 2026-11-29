@@ -7,7 +7,7 @@ import { parseListParams } from '@/lib/list-params';
 import { searchMeetings } from '@/lib/meetings-db';
 import { formatMeetingDate } from '@/lib/dates';
 import { MEETING_TYPE_LABELS } from '@/lib/labels';
-import { deleteMeeting } from './actions';
+import { deleteMeeting } from '@/lib/actions';
 
 export const metadata: Metadata = {
   title: 'Manage meetings',

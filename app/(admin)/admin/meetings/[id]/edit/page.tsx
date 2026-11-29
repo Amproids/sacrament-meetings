@@ -5,7 +5,7 @@ import MeetingForm from '@/components/admin/MeetingForm';
 import { getMeetingById } from '@/lib/meetings-db';
 import { formatMeetingDate } from '@/lib/dates';
 import { toFormValues } from '@/lib/meeting-form';
-import { deleteMeeting, updateMeeting } from '../../actions';
+import { deleteMeeting, updateMeeting } from '@/lib/actions';
 
 export const metadata: Metadata = {
   title: 'Edit meeting',

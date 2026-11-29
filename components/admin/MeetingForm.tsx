@@ -17,12 +17,19 @@ interface MeetingFormProps {
 const inputClass =
   'mt-1 block w-full border border-rule bg-card px-3 py-2 text-ink aria-invalid:border-danger';
 
-function FieldError({ id, message }: { id: string; message?: string }) {
-  if (!message) return null;
+/**
+ * Always rendered (even when empty) so the aria-live region exists before an
+ * error appears, and screen readers announce the message when it does.
+ */
+function FieldError({ id, messages }: { id: string; messages?: string[] }) {
   return (
-    <p id={id} className="mt-1 text-sm text-danger">
-      {message}
-    </p>
+    <div id={id} aria-live="polite" aria-atomic="true">
+      {messages?.map((message, i) => (
+        <p key={i} className="mt-1 text-sm text-danger">
+          {message}
+        </p>
+      ))}
+    </div>
   );
 }
 
@@ -45,7 +52,7 @@ interface FieldProps {
 function Field({ label, name, state, hint, className, children }: FieldProps) {
   const id = useId();
   const error = state.errors[name];
-  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
+  const describedBy = [hint && `${id}-hint`, `${id}-error`].filter(Boolean).join(' ');
   return (
     <div className={className}>
       <label htmlFor={id} className="block text-sm text-muted">
@@ -62,7 +69,7 @@ function Field({ label, name, state, hint, className, children }: FieldProps) {
           {hint}
         </p>
       )}
-      <FieldError id={`${id}-error`} message={error} />
+      <FieldError id={`${id}-error`} messages={error} />
     </div>
   );
 }
@@ -147,7 +154,7 @@ function SpeakersEditor({ state }: { state: MeetingFormState }) {
   return (
     <fieldset
       className="border border-rule bg-card p-5"
-      aria-describedby={state.errors.speakers ? errorId : undefined}
+      aria-describedby={errorId}
     >
       <legend className="px-2 text-xs tracking-[0.2em] text-olive uppercase">
         Speakers and musical numbers
@@ -217,7 +224,7 @@ function SpeakersEditor({ state }: { state: MeetingFormState }) {
         ))}
       </ol>
 
-      <FieldError id={errorId} message={state.errors.speakers} />
+      <FieldError id={errorId} messages={state.errors.speakers} />
 
       <div className="mt-4 flex flex-wrap gap-3">
         <button type="button" className={buttonClass} onClick={() => add('speaker')}>
@@ -243,14 +250,9 @@ export default function MeetingForm({ action, initialValues, submitLabel }: Meet
     // after each failed submit refills it from state.values instead, so the
     // user's input isn't lost.
     <form key={state.attempt} action={formAction} noValidate className="space-y-6">
-      {state.errors.form && (
+      {state.message && (
         <p role="alert" className="border-l-4 border-danger bg-card px-4 py-3 text-danger">
-          {state.errors.form}
-        </p>
-      )}
-      {state.attempt > 0 && !state.errors.form && (
-        <p role="alert" className="border-l-4 border-danger bg-card px-4 py-3 text-danger">
-          Please fix the highlighted fields.
+          {state.message}
         </p>
       )}
 
