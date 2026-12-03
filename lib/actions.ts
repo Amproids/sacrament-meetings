@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { auth } from '@/auth';
 import { isValidISODate } from './dates';
 import { isSacramentMeeting, MEETING_TYPE_LABELS } from './labels';
 import { readMeetingForm, type MeetingFormState } from './meeting-form';
@@ -17,11 +18,16 @@ import type { MeetingType } from './types';
 /*
   Server Actions for the admin meeting forms. They run on the server when a
   form is submitted.
-
-  TODO: there is no sign-in yet, so anyone who can reach /admin (or POST to
-  these actions directly) can change meetings. Check the user's role here
-  once authentication is added.
 */
+
+// Server Actions can be called with a direct POST, so each one checks for a
+// signed-in bishopric member here instead of trusting the page that sent it.
+async function requireSignedIn() {
+  const session = await auth();
+  if (!session?.user) {
+    throw new Error('You must be signed in to change meetings.');
+  }
+}
 
 const MEETING_TYPES = Object.keys(MEETING_TYPE_LABELS) as [MeetingType, ...MeetingType[]];
 
@@ -121,6 +127,7 @@ async function save(
   formData: FormData,
   write: (input: MeetingInput) => Promise<unknown>,
 ): Promise<MeetingFormState> {
+  await requireSignedIn();
   const values = readMeetingForm(formData);
   const parsed = MeetingFormSchema.safeParse(values);
 
@@ -173,6 +180,7 @@ export async function updateMeeting(
 
 /** Bound to a meeting id in the list and edit pages. */
 export async function deleteMeeting(id: number): Promise<void> {
+  await requireSignedIn();
   try {
     await removeMeeting(id);
   } catch (error) {

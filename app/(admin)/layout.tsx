@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import NavLinks, { type NavItem } from '@/components/NavLinks';
+import SignOutButton from '@/components/admin/SignOutButton';
 import { WARD_NAME } from '@/lib/labels';
 
 const adminLinks: NavItem[] = [
@@ -24,7 +25,10 @@ export default function AdminLayout({ children }: LayoutProps<'/'>) {
               {WARD_NAME}
             </span>
           </Link>
-          <NavLinks links={adminLinks} label="Admin" />
+          <div className="flex flex-col gap-3 sm:items-end">
+            <SignOutButton />
+            <NavLinks links={adminLinks} label="Admin" />
+          </div>
         </div>
         <div className="h-px bg-rule" />
       </header>
