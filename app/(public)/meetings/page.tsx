@@ -8,6 +8,7 @@ import { searchMeetings } from '@/lib/meetings-db';
 
 export const metadata: Metadata = {
   title: 'Meetings',
+  description: 'Search past and upcoming sacrament meeting programs.',
 };
 
 // /meetings?q=temple&page=2&limit=6

@@ -19,6 +19,7 @@ export const metadata: Metadata = {
     default: `Sacrament Meeting Planner | ${WARD_NAME}`,
   },
   description: `Plan, view, and print sacrament meeting programs for the ${WARD_NAME}.`,
+  metadataBase: new URL('https://sacrament-meetings-beige-theta.vercel.app'),
 };
 
 // Root layout: the <html>/<body> shell shared by both route groups.
